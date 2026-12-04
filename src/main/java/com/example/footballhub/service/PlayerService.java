@@ -18,25 +18,33 @@ public class PlayerService {
         this.playerApiService = playerApiService;
     }
 
-    public List<Player> findByTeamId(int teamId) {
+    public List<Player> findByTeamIdAndSeason(int teamId, int season) {
         validateTeamId(teamId);
-        return playerRepository.findByTeamId(teamId);
+        validateSeason(season);
+        return playerRepository.findByTeamIdAndSeason(teamId, season);
     }
 
-    public List<Player> synchronizeTeam(int teamId) {
+    public List<Player> synchronizeTeam(int teamId, int season) {
         validateTeamId(teamId);
-        List<Player> players = playerApiService.getCurrentTeamSquad(teamId);
+        validateSeason(season);
+        List<Player> players = playerApiService.getTeamPlayersForSeason(teamId, season);
         if (players.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "チームの選手情報が見つかりません");
         }
 
-        playerRepository.replaceTeamPlayers(teamId, players);
-        return playerRepository.findByTeamId(teamId);
+        playerRepository.replaceTeamPlayers(teamId, season, players);
+        return playerRepository.findByTeamIdAndSeason(teamId, season);
     }
 
     private void validateTeamId(int teamId) {
         if (teamId <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teamは1以上で指定してください");
+        }
+    }
+
+    private void validateSeason(int season) {
+        if (season < 2000 || season > 9999) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "seasonは4桁の西暦で指定してください");
         }
     }
 }

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101914">
-  <title>Football Hub | チームと選手</title>
+  <meta name="theme-color" content="#0b1220">
+  <title>Football Hub | Premier League</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,66 +12,45 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="メインメニュー">
-      <a class="brand" href="/" aria-label="Football Hub ホーム">
-        <span class="brand-mark">F<span>H</span></span>
-        <span class="brand-name">FOOTBALL<br>HUB</span>
-      </a>
-      <div class="sidebar-label">MENU</div>
-      <nav>
-        <a class="nav-item active" href="#teams" aria-current="page">
-          <span class="nav-icon">▦</span><span>チーム・選手</span>
-        </a>
-      </nav>
-      <div class="sidebar-bottom">
-        <span class="live-dot"></span><span>API 接続準備完了</span>
+  <header class="site-header">
+    <a class="brand" href="#teams" aria-label="Football Hub チーム一覧">
+      <span class="brand-icon">F<span>H</span></span><span>FOOTBALL<span class="brand-light">HUB</span></span>
+    </a>
+    <span class="header-season"><span class="status-dot"></span> PREMIER LEAGUE <i></i> 2024 / 25</span>
+  </header>
+
+  <main class="page-wrap">
+    <section class="page-intro">
+      <div>
+        <p class="kicker">THE HOME OF ENGLISH FOOTBALL</p>
+        <h1 id="page-title">チームを見つけよう<span>.</span></h1>
+        <p class="intro-description">クラブの情報と、所属選手のプロフィールをチェック。</p>
       </div>
-    </aside>
+      <div class="season-stamp"><span>LEAGUE</span><strong>24<span>/25</span></strong></div>
+    </section>
 
-    <main class="main-content" id="teams">
-      <header class="topbar">
-        <div class="breadcrumb">FOOTBALL HUB <span>/</span> チーム一覧</div>
-        <div class="season-pill"><span class="live-dot"></span> TEAM DATA <span class="pill-divider"></span> SEASON 2024</div>
-      </header>
+    <div class="list-caption" id="list-caption">
+      <p><strong id="team-count">--</strong> clubs. <span>Endless stories.</span></p>
+      <span>2024 / 25 SEASON</span>
+    </div>
+    <section class="team-grid" id="team-list" aria-label="プレミアリーグのチーム一覧" aria-live="polite">
+      <div class="state-panel">チーム一覧を読み込んでいます…</div>
+    </section>
 
-      <section class="intro">
-        <div class="intro-copy">
-          <p class="eyebrow">PREMIER LEAGUE · TEAM SEASON 2024</p>
-          <h1>チームと選手</h1>
-          <p class="intro-text">チーム一覧は2024シーズンのデータです。選手一覧はAPIから同期したスカッドを表示します。</p>
+    <section class="team-detail" id="team-detail" aria-live="polite" hidden>
+      <a class="back-link" href="#teams"><span aria-hidden="true">←</span> チーム一覧へ戻る</a>
+      <div class="team-hero" id="team-hero"></div>
+      <div class="detail-heading">
+        <div><p class="kicker">2024 / 25 SQUAD</p><h2>選手一覧</h2></div>
+        <div class="detail-actions">
+          <span class="player-count" id="player-count"></span>
+          <button class="sync-button" id="sync-button" type="button" hidden>選手名鑑を同期</button>
         </div>
-        <div class="intro-decoration" aria-hidden="true"><span>24</span><i></i></div>
-      </section>
+      </div>
+      <div class="player-grid" id="player-list"></div>
+    </section>
 
-      <section class="team-section" aria-labelledby="team-heading">
-        <div class="section-heading">
-          <div><p class="eyebrow">EXPLORE CLUBS</p><h2 id="team-heading">プレミアリーグのチーム</h2></div>
-          <span class="count-label" id="team-count">読み込み中</span>
-        </div>
-        <div class="team-grid" id="team-list" aria-live="polite">
-          <div class="state-card">チーム一覧を読み込んでいます…</div>
-        </div>
-      </section>
-
-      <section class="players-section" id="players" aria-labelledby="players-heading">
-        <div class="section-heading player-heading">
-          <div><p class="eyebrow">SYNCED SQUAD · SEASON NOT SPECIFIED</p><h2 id="players-heading">選手一覧</h2></div>
-          <button class="sync-button" id="sync-button" type="button" hidden>
-            <span aria-hidden="true">↻</span> 選手データを同期
-          </button>
-        </div>
-        <div class="player-content" id="player-content" aria-live="polite">
-          <div class="empty-panel">
-            <span class="empty-icon" aria-hidden="true">◎</span>
-            <strong>チームを選択してください</strong>
-            <span>選手一覧がここに表示されます。</span>
-          </div>
-        </div>
-      </section>
-
-      <footer><span>FOOTBALL HUB</span><span>データ提供：API-FOOTBALL</span></footer>
-    </main>
-  </div>
+    <footer><span>FOOTBALL HUB</span><span>PLAYER PROFILES · API-FOOTBALL</span></footer>
+  </main>
 </body>
 </html>

@@ -6,8 +6,11 @@ CREATE TABLE IF NOT EXISTS teams (
     founded INTEGER,
     national BOOLEAN,
     logo TEXT,
+    venue_name VARCHAR(150),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE teams ADD COLUMN IF NOT EXISTS venue_name VARCHAR(150);
 
 CREATE TABLE IF NOT EXISTS league_teams (
     team_id BIGINT NOT NULL REFERENCES teams (api_id) ON DELETE CASCADE,

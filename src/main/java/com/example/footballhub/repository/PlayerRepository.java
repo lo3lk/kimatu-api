@@ -15,14 +15,15 @@ public class PlayerRepository {
         this.playerMapper = playerMapper;
     }
 
-    public List<Player> findByTeamId(long teamId) {
-        return playerMapper.findByTeamId(teamId);
+    public List<Player> findByTeamIdAndSeason(long teamId, int season) {
+        return playerMapper.findByTeamIdAndSeason(teamId, season);
     }
 
     @Transactional
-    public void replaceTeamPlayers(long teamId, List<Player> players) {
-        playerMapper.deleteByTeamId(teamId);
+    public void replaceTeamPlayers(long teamId, int season, List<Player> players) {
+        playerMapper.deleteByTeamIdAndSeason(teamId, season);
         for (Player player : players) {
+            player.setSeason(season);
             playerMapper.insertOrUpdate(player);
         }
     }

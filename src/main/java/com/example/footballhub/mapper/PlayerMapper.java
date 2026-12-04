@@ -12,18 +12,23 @@ import java.util.List;
 @Mapper
 public interface PlayerMapper {
 
-    @Select("SELECT api_id, name, age, shirt_number AS number, position, photo, team_id, team_name, team_logo " +
-            "FROM players WHERE team_id = #{teamId} ORDER BY name")
-    List<Player> findByTeamId(@Param("teamId") long teamId);
+    @Select("SELECT api_id, name, age, nationality, height, weight, shirt_number AS number, position, photo, " +
+            "team_id, team_name, team_logo, season FROM players " +
+            "WHERE team_id = #{teamId} AND season = #{season} ORDER BY name")
+    List<Player> findByTeamIdAndSeason(@Param("teamId") long teamId, @Param("season") int season);
 
-    @Delete("DELETE FROM players WHERE team_id = #{teamId}")
-    int deleteByTeamId(@Param("teamId") long teamId);
+    @Delete("DELETE FROM players WHERE team_id = #{teamId} AND season = #{season}")
+    int deleteByTeamIdAndSeason(@Param("teamId") long teamId, @Param("season") int season);
 
-    @Insert("INSERT INTO players (api_id, name, age, shirt_number, position, photo, team_id, team_name, team_logo) " +
-            "VALUES (#{apiId}, #{name}, #{age}, #{number}, #{position}, #{photo}, #{teamId}, #{teamName}, #{teamLogo}) " +
+    @Insert("INSERT INTO players (api_id, name, age, nationality, height, weight, shirt_number, position, photo, " +
+            "team_id, team_name, team_logo, season) " +
+            "VALUES (#{apiId}, #{name}, #{age}, #{nationality}, #{height}, #{weight}, #{number}, #{position}, " +
+            "#{photo}, #{teamId}, #{teamName}, #{teamLogo}, #{season}) " +
             "ON CONFLICT (api_id) DO UPDATE SET name = EXCLUDED.name, age = EXCLUDED.age, " +
+            "nationality = EXCLUDED.nationality, height = EXCLUDED.height, weight = EXCLUDED.weight, " +
             "shirt_number = EXCLUDED.shirt_number, position = EXCLUDED.position, photo = EXCLUDED.photo, " +
             "team_id = EXCLUDED.team_id, team_name = EXCLUDED.team_name, team_logo = EXCLUDED.team_logo, " +
+            "season = EXCLUDED.season, " +
             "updated_at = CURRENT_TIMESTAMP")
     int insertOrUpdate(Player player);
 }

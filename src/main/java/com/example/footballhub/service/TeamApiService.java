@@ -55,7 +55,11 @@ public class TeamApiService {
 
             for (ApiFootballTeamsResponse.Entry entry : response.getResponse()) {
                 if (entry.getTeam() != null) {
-                    teams.add(entry.getTeam());
+                    Team team = entry.getTeam();
+                    if (entry.getVenue() != null) {
+                        team.setVenueName(entry.getVenue().getName());
+                    }
+                    teams.add(team);
                 }
             }
             return teams;
