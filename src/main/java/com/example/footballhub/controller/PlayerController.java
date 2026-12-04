@@ -26,7 +26,7 @@ public class PlayerController {
     @GetMapping
     public ResponseEntity<List<Player>> findPlayers(
             @RequestParam int team,
-            @RequestParam(defaultValue = "2024") int season) {
+            @RequestParam(defaultValue = "2026") int season) {
         List<Player> players = playerService.findByTeamIdAndSeason(team, season);
         return ResponseEntity.ok(players);
     }
@@ -34,8 +34,9 @@ public class PlayerController {
     @PostMapping("/sync")
     public ResponseEntity<List<Player>> synchronizeTeam(
             @RequestParam int team,
-            @RequestParam(defaultValue = "2024") int season) {
-        List<Player> players = playerService.synchronizeTeam(team, season);
+            @RequestParam(defaultValue = "2026") int season,
+            @RequestParam(defaultValue = "2024") int profileSeason) {
+        List<Player> players = playerService.synchronizeTeam(team, season, profileSeason);
         return ResponseEntity.ok(players);
     }
 

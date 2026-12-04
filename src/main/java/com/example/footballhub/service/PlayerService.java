@@ -6,7 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class PlayerService {
@@ -24,15 +26,34 @@ public class PlayerService {
         return playerRepository.findByTeamIdAndSeason(teamId, season);
     }
 
-    public List<Player> synchronizeTeam(int teamId, int season) {
+    public List<Player> synchronizeTeam(int teamId, int season, int profileSeason) {
         validateTeamId(teamId);
         validateSeason(season);
-        List<Player> players = playerApiService.getTeamPlayersForSeason(teamId, season);
-        if (players.isEmpty()) {
+        validateSeason(profileSeason);
+
+        List<Player> currentSquad = playerApiService.getCurrentTeamSquad(teamId);
+        if (currentSquad.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "チームの選手情報が見つかりません");
         }
 
-        playerRepository.replaceTeamPlayers(teamId, season, players);
+        Map<Long, Player> historicalProfiles = new HashMap<>();
+        for (Player profile : playerApiService.getTeamPlayersForSeason(teamId, profileSeason)) {
+            historicalProfiles.put(profile.getApiId(), profile);
+        }
+
+        for (Player player : currentSquad) {
+            Player profile = historicalProfiles.get(player.getApiId());
+            if (profile != null) {
+                player.setNationality(profile.getNationality());
+                player.setHeight(profile.getHeight());
+                player.setWeight(profile.getWeight());
+                if (player.getPhoto() == null) {
+                    player.setPhoto(profile.getPhoto());
+                }
+            }
+        }
+
+        playerRepository.replaceTeamPlayers(teamId, season, profileSeason, currentSquad);
         return playerRepository.findByTeamIdAndSeason(teamId, season);
     }
 

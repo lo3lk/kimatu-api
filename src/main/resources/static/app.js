@@ -1,5 +1,7 @@
 const LEAGUE_ID = 39;
-const SEASON = 2024;
+const TEAM_LIST_SEASON = 2024;
+const SQUAD_SEASON = 2026;
+const PROFILE_SEASON = 2024;
 
 const teamList = document.querySelector("#team-list");
 const teamCount = document.querySelector("#team-count");
@@ -54,7 +56,7 @@ function logoNode(team, className = "team-logo") {
 function renderTeams() {
   teamCount.textContent = String(teams.length);
   if (!teams.length) {
-    teamList.replaceChildren(element("div", "state-panel", "チームデータがありません。チーム同期APIで2024シーズンを同期してください。"));
+    teamList.replaceChildren(element("div", "state-panel", "2024/25シーズンのチームデータがありません。チーム同期APIで同期してください。"));
     return;
   }
 
@@ -86,7 +88,7 @@ function setPlayerMessage(title, message, isError = false) {
 
 function renderTeamHero(team) {
   const copy = element("div", "team-hero-copy");
-  copy.append(element("span", "team-hero-code", `${team.code || "CLUB"} · PREMIER LEAGUE 2024 / 25`));
+  copy.append(element("span", "team-hero-code", `${team.code || "CLUB"} · CURRENT SQUAD 2026 / 27`));
   copy.append(element("h2", "team-hero-name", team.name));
   copy.append(element("span", "team-hero-stadium", team.venueName || "ホームスタジアム情報なし"));
   teamHero.replaceChildren(logoNode(team), copy);
@@ -96,7 +98,7 @@ function renderPlayers(players) {
   playerCount.textContent = `${players.length} players`;
   if (!players.length) {
     syncButton.hidden = false;
-    setPlayerMessage("選手データがまだありません", "「選手名鑑を同期」を押すと、2024/25シーズンのプロフィールを取得して保存します。");
+    setPlayerMessage("選手データがまだありません", "「選手名鑑を同期」を押すと、最新スカッドと2024シーズンのプロフィールを保存します。");
     return;
   }
 
@@ -156,7 +158,7 @@ async function openTeam(team) {
   syncButton.disabled = false;
   setPlayerMessage("選手一覧を読み込んでいます", "保存済みのプロフィールを表示しています…");
   try {
-    const players = await requestJson(`/api/players?team=${encodeURIComponent(team.id)}&season=${SEASON}`);
+    const players = await requestJson(`/api/players?team=${encodeURIComponent(team.id)}&season=${SQUAD_SEASON}`);
     if (requestId === playerRequestId) renderPlayers(players);
   } catch (error) {
     if (requestId !== playerRequestId) return;
@@ -192,7 +194,7 @@ function renderRoute() {
 
 async function loadTeams() {
   try {
-    teams = await requestJson(`/api/teams?league=${LEAGUE_ID}&season=${SEASON}`);
+    teams = await requestJson(`/api/teams?league=${LEAGUE_ID}&season=${TEAM_LIST_SEASON}`);
     renderTeams();
     renderRoute();
   } catch (error) {
@@ -210,7 +212,7 @@ syncButton.addEventListener("click", async () => {
   setPlayerMessage("プロフィールを取得しています", "同期が終わるまでこの画面を開いたままにしてください。");
   try {
     const players = await requestJson(
-      `/api/players/sync?team=${encodeURIComponent(team.id)}&season=${SEASON}`,
+      `/api/players/sync?team=${encodeURIComponent(team.id)}&season=${SQUAD_SEASON}&profileSeason=${PROFILE_SEASON}`,
       { method: "POST" },
     );
     if (selectedTeam?.id === team.id && requestId === playerRequestId) renderPlayers(players);

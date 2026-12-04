@@ -20,10 +20,11 @@ public class PlayerRepository {
     }
 
     @Transactional
-    public void replaceTeamPlayers(long teamId, int season, List<Player> players) {
+    public void replaceTeamPlayers(long teamId, int season, int profileSeason, List<Player> players) {
         playerMapper.deleteByTeamIdAndSeason(teamId, season);
         for (Player player : players) {
             player.setSeason(season);
+            player.setProfileSeason(profileSeason);
             playerMapper.insertOrUpdate(player);
         }
     }

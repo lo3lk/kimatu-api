@@ -17,4 +17,5 @@ public class Player {
     private String teamName;
     private String teamLogo;
     private Integer season;
+    private Integer profileSeason;
 }

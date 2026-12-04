@@ -71,6 +71,7 @@ h1 span { color: var(--accent); }
 .team-hero-stadium { color: var(--muted); font-size: 11px; }
 .detail-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .detail-heading h2 { margin: 0; font-size: 21px; }
+.profile-note { margin: 6px 0 0; color: var(--muted); font-size: 10px; }
 .detail-actions { display: flex; align-items: center; gap: 12px; }
 .player-count { color: var(--muted); font-size: 10px; }
 .sync-button { padding: 9px 13px; border: 1px solid #26775f; border-radius: 7px; background: #0d302a; color: #5de7bb; font-size: 10px; cursor: pointer; }
