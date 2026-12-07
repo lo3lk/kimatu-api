@@ -17,6 +17,8 @@ import java.util.Set;
 
 @Service
 public class PlayerApiService {
+    private static final int MAX_PROFILE_PAGES = 3;
+
     private final RestClient restClient;
 
     public PlayerApiService(RestClient apiFootballRestClient) {
@@ -153,7 +155,9 @@ public class PlayerApiService {
                 }
             }
 
-            totalPages = response.getPaging() == null ? page : response.getPaging().getTotal();
+            totalPages = response.getPaging() == null
+                    ? page
+                    : Math.min(response.getPaging().getTotal(), MAX_PROFILE_PAGES);
             page++;
         } while (page <= totalPages);
 
