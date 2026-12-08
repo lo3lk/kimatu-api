@@ -22,6 +22,24 @@ public interface PlayerMapper {
             "WHERE season = #{season} ORDER BY team_name, name")
     List<Player> findAllBySeason(@Param("season") int season);
 
+    @Select({"<script>",
+            "SELECT api_id, name, age, nationality, height, weight, shirt_number AS number, position, photo,",
+            "team_id, team_name, team_logo, season, profile_season FROM players",
+            "<where>",
+            "season = #{season}",
+            "<if test='teamId != null'>AND team_id = #{teamId}</if>",
+            "<if test='keyword != null'>AND name ILIKE CONCAT('%', #{keyword}, '%')</if>",
+            "<if test='position != null'>AND position = #{position}</if>",
+            "<if test='nationality != null'>AND nationality = #{nationality}</if>",
+            "</where>",
+            "ORDER BY team_name, name",
+            "</script>"})
+    List<Player> findByFilters(@Param("season") int season,
+                               @Param("teamId") Integer teamId,
+                               @Param("keyword") String keyword,
+                               @Param("position") String position,
+                               @Param("nationality") String nationality);
+
     @Delete("DELETE FROM players WHERE team_id = #{teamId} AND season = #{season}")
     int deleteByTeamIdAndSeason(@Param("teamId") long teamId, @Param("season") int season);
 

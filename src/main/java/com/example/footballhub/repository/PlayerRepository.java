@@ -23,6 +23,11 @@ public class PlayerRepository {
         return playerMapper.findAllBySeason(season);
     }
 
+    public List<Player> findByFilters(int season, Integer teamId, String keyword,
+                                      String position, String nationality) {
+        return playerMapper.findByFilters(season, teamId, keyword, position, nationality);
+    }
+
     @Transactional
     public void replaceTeamPlayers(long teamId, int season, int profileSeason, List<Player> players) {
         playerMapper.deleteByTeamIdAndSeason(teamId, season);

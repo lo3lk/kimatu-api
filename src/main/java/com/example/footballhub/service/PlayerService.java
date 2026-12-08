@@ -31,6 +31,16 @@ public class PlayerService {
         return playerRepository.findAllBySeason(season);
     }
 
+    public List<Player> findByFilters(int season, Integer teamId, String keyword,
+                                      String position, String nationality) {
+        validateSeason(season);
+        if (teamId != null) {
+            validateTeamId(teamId);
+        }
+        return playerRepository.findByFilters(season, teamId, normalize(keyword),
+                normalize(position), normalize(nationality));
+    }
+
     public List<Player> synchronizeTeam(int teamId, int season, int profileSeason) {
         validateTeamId(teamId);
         validateSeason(season);
@@ -72,5 +82,12 @@ public class PlayerService {
         if (season < 2000 || season > 9999) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "seasonは4桁の西暦で指定してください");
         }
+    }
+
+    private String normalize(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 }
