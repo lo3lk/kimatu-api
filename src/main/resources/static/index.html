@@ -8,19 +8,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=logo-aspect-ratio-5">
-  <script src="/app.js?v=logo-aspect-ratio-5" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=player-list-page-1">
+  <script src="/app.js?v=player-list-page-1" defer></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="#teams" aria-label="Football Hub チーム一覧">
       <span class="brand-icon">F<span>H</span></span><span>FOOTBALL<span class="brand-light">HUB</span></span>
     </a>
+    <nav class="main-nav" aria-label="メインナビゲーション">
+      <a href="#teams" data-route="teams">チーム</a>
+      <a href="#players" data-route="players">選手</a>
+    </nav>
     <span class="header-season"><span class="status-dot"></span> CURRENT SQUAD <i></i> 2026 / 27</span>
   </header>
 
   <main class="page-wrap">
-    <section class="page-intro">
+    <section class="page-intro" id="page-intro">
       <div>
         <p class="kicker">THE HOME OF ENGLISH FOOTBALL</p>
         <h1 id="page-title">チームを見つけよう<span>.</span></h1>
@@ -48,6 +52,41 @@
         </div>
       </div>
       <div class="player-grid" id="player-list"></div>
+    </section>
+
+    <section class="players-page" id="players-page" aria-labelledby="players-title" hidden>
+      <div class="players-heading">
+        <div>
+          <p class="kicker">SCOUTING DATABASE</p>
+          <h1 id="players-title">Players<span>.</span></h1>
+          <p class="intro-description">選手を探して、所属チームやプロフィールをチェック。</p>
+        </div>
+        <div class="players-season"><span>CURRENT SQUAD</span><strong>2026 / 27</strong><small>身体プロフィール · 2024</small></div>
+      </div>
+
+      <div class="player-filters" role="search" aria-label="選手の検索と絞り込み">
+        <label class="player-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="player-search" type="search" placeholder="選手名で検索…" autocomplete="off">
+        </label>
+        <div class="filter-row">
+          <label class="visually-hidden" for="filter-team">チーム</label>
+          <select id="filter-team"><option value="">すべてのチーム</option></select>
+          <label class="visually-hidden" for="filter-position">ポジション</label>
+          <select id="filter-position"><option value="">すべてのポジション</option></select>
+          <label class="visually-hidden" for="filter-nationality">国籍</label>
+          <select id="filter-nationality"><option value="">すべての国籍</option></select>
+          <button class="filter-reset" id="filter-reset" type="button">リセット</button>
+        </div>
+      </div>
+
+      <div class="directory-caption">
+        <p><strong id="directory-count">--</strong> 人の選手</p>
+        <span>2026 / 27 · PROFILE 2024</span>
+      </div>
+      <div class="directory-grid" id="directory-grid" aria-live="polite">
+        <div class="state-panel">選手データを読み込んでいます…</div>
+      </div>
     </section>
 
     <footer><span>FOOTBALL HUB</span><span>PLAYER PROFILES · API-FOOTBALL</span></footer>

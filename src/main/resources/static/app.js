@@ -12,10 +12,23 @@ const playerCount = document.querySelector("#player-count");
 const syncButton = document.querySelector("#sync-button");
 const listCaption = document.querySelector("#list-caption");
 const pageTitle = document.querySelector("#page-title");
+const pageIntro = document.querySelector("#page-intro");
+const playersPage = document.querySelector("#players-page");
+const playerSearch = document.querySelector("#player-search");
+const teamFilter = document.querySelector("#filter-team");
+const positionFilter = document.querySelector("#filter-position");
+const nationalityFilter = document.querySelector("#filter-nationality");
+const filterReset = document.querySelector("#filter-reset");
+const directoryCount = document.querySelector("#directory-count");
+const directoryGrid = document.querySelector("#directory-grid");
 
 let teams = [];
 let selectedTeam = null;
 let playerRequestId = 0;
+let directoryRequestId = 0;
+let directoryPlayers = [];
+let directoryLoaded = false;
+let searchTimer = null;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -87,6 +100,13 @@ function setPlayerMessage(title, message, isError = false) {
   playerList.replaceChildren(panel);
 }
 
+function setDirectoryMessage(title, message, isError = false) {
+  const panel = element("div", `empty-panel${isError ? " error" : ""}`);
+  panel.append(element("strong", "", title));
+  panel.append(element("span", "", message));
+  directoryGrid.replaceChildren(panel);
+}
+
 function renderTeamHero(team) {
   const copy = element("div", "team-hero-copy");
   copy.append(element("span", "team-hero-code", `${team.code || "CLUB"} · CURRENT SQUAD 2026 / 27`));
@@ -139,6 +159,123 @@ function renderPlayers(players) {
   playerList.replaceChildren(...cards);
 }
 
+function addOptions(select, values) {
+  for (const value of values) {
+    const option = element("option", "", value.label);
+    option.value = value.value;
+    select.append(option);
+  }
+}
+
+function populateDirectoryFilters() {
+  addOptions(teamFilter, teams.map((team) => ({ value: String(team.id), label: team.name })));
+  const positions = [...new Set(directoryPlayers.map((player) => player.position).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  const nationalities = [...new Set(directoryPlayers.map((player) => player.nationality).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  addOptions(positionFilter, positions.map((value) => ({ value, label: value })));
+  addOptions(nationalityFilter, nationalities.map((value) => ({ value, label: value })));
+}
+
+function renderDirectoryPlayers(players) {
+  directoryCount.textContent = String(players.length);
+  if (!players.length) {
+    setDirectoryMessage("選手が見つかりません", "検索条件を変えるか、各チームの選手名鑑を同期してください。");
+    return;
+  }
+
+  const cards = players.map((player) => {
+    const card = element("article", "directory-card");
+    const photo = element("div", "directory-photo");
+    if (player.photo) {
+      const image = document.createElement("img");
+      image.src = player.photo;
+      image.alt = "";
+      image.loading = "lazy";
+      image.addEventListener("error", () => {
+        image.remove();
+        photo.insertBefore(element("span", "", player.name?.charAt(0) || "?"), photo.firstChild);
+      }, { once: true });
+      photo.append(image);
+    } else {
+      photo.append(element("span", "", player.name?.charAt(0) || "?"));
+    }
+
+    const badge = element("span", "directory-team-badge");
+    if (player.teamLogo) {
+      const logo = document.createElement("img");
+      logo.src = player.teamLogo;
+      logo.alt = "";
+      logo.loading = "lazy";
+      logo.addEventListener("error", () => {
+        logo.remove();
+        badge.append(element("span", "", (player.teamName || "FC").slice(0, 3).toUpperCase()));
+      }, { once: true });
+      badge.append(logo);
+    } else {
+      badge.append(element("span", "", (player.teamName || "FC").slice(0, 3).toUpperCase()));
+    }
+    photo.append(badge);
+
+    const body = element("div", "directory-card-body");
+    body.append(element("h2", "directory-player-name", player.name || "名前未設定"));
+    body.append(element("div", "directory-team-name", player.teamName || "所属チーム未登録"));
+    const metadata = element("div", "directory-player-meta");
+    if (player.position) metadata.append(element("span", "", player.position));
+    if (player.number != null) metadata.append(element("span", "", `#${player.number}`));
+    body.append(metadata);
+
+    const profile = element("div", "directory-profile");
+    appendProfileValue(profile, "国籍", player.nationality);
+    appendProfileValue(profile, "身長", player.height);
+    appendProfileValue(profile, "体重", player.weight);
+    body.append(profile);
+    card.append(photo, body);
+    return card;
+  });
+  directoryGrid.replaceChildren(...cards);
+}
+
+async function loadDirectoryPlayers() {
+  const requestId = ++directoryRequestId;
+  const params = new URLSearchParams({ season: String(SQUAD_SEASON) });
+  if (teamFilter.value) params.set("team", teamFilter.value);
+  if (playerSearch.value.trim()) params.set("q", playerSearch.value.trim());
+  if (positionFilter.value) params.set("position", positionFilter.value);
+  if (nationalityFilter.value) params.set("nationality", nationalityFilter.value);
+
+  try {
+    const players = await requestJson(`/api/players?${params.toString()}`);
+    if (requestId === directoryRequestId) renderDirectoryPlayers(players);
+  } catch (error) {
+    if (requestId === directoryRequestId) {
+      directoryCount.textContent = "--";
+      setDirectoryMessage("選手一覧を読み込めませんでした", error.message, true);
+    }
+  }
+}
+
+async function loadDirectory() {
+  directoryCount.textContent = "…";
+  setDirectoryMessage("選手データを読み込んでいます", "データベースから保存済みの選手情報を取得しています。");
+  try {
+    directoryPlayers = await requestJson(`/api/players?season=${SQUAD_SEASON}`);
+    directoryLoaded = true;
+    populateDirectoryFilters();
+    renderDirectoryPlayers(directoryPlayers);
+  } catch (error) {
+    directoryCount.textContent = "--";
+    setDirectoryMessage("選手一覧を読み込めませんでした", error.message, true);
+  }
+}
+
+function setActiveNavigation(route) {
+  document.querySelectorAll(".main-nav a").forEach((link) => {
+    if (link.dataset.route === route) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+
 function appendProfileValue(parent, label, value) {
   const item = element("span");
   item.append(document.createTextNode(`${label} `));
@@ -152,6 +289,9 @@ async function openTeam(team) {
   listCaption.hidden = true;
   teamList.hidden = true;
   teamDetail.hidden = false;
+  playersPage.hidden = true;
+  pageIntro.hidden = false;
+  setActiveNavigation("teams");
   pageTitle.innerHTML = "クラブのプロフィール<span>.</span>";
   renderTeamHero(team);
   playerCount.textContent = "読み込み中…";
@@ -174,13 +314,33 @@ function showTeamList() {
   playerRequestId++;
   teamList.hidden = false;
   teamDetail.hidden = true;
+  playersPage.hidden = true;
+  pageIntro.hidden = false;
   listCaption.hidden = false;
   syncButton.hidden = true;
+  setActiveNavigation("teams");
   pageTitle.innerHTML = "チームを見つけよう<span>.</span>";
+}
+
+function showPlayersPage() {
+  selectedTeam = null;
+  playerRequestId++;
+  teamList.hidden = true;
+  teamDetail.hidden = true;
+  listCaption.hidden = true;
+  pageIntro.hidden = true;
+  playersPage.hidden = false;
+  syncButton.hidden = true;
+  setActiveNavigation("players");
+  if (!directoryLoaded) loadDirectory();
 }
 
 function renderRoute() {
   const match = window.location.hash.match(/^#team\/(\d+)$/);
+  if (window.location.hash === "#players") {
+    showPlayersPage();
+    return;
+  }
   if (!match) {
     showTeamList();
     return;
@@ -225,6 +385,21 @@ syncButton.addEventListener("click", async () => {
       syncButton.textContent = "選手名鑑を再同期";
     }
   }
+});
+
+teamFilter.addEventListener("change", loadDirectoryPlayers);
+positionFilter.addEventListener("change", loadDirectoryPlayers);
+nationalityFilter.addEventListener("change", loadDirectoryPlayers);
+playerSearch.addEventListener("input", () => {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(loadDirectoryPlayers, 250);
+});
+filterReset.addEventListener("click", () => {
+  playerSearch.value = "";
+  teamFilter.value = "";
+  positionFilter.value = "";
+  nationalityFilter.value = "";
+  loadDirectoryPlayers();
 });
 
 window.addEventListener("hashchange", renderRoute);
