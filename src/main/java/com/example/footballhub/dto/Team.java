@@ -11,4 +11,5 @@ public class Team {
     private Integer founded;
     private Boolean national;
     private String logo;
+    private String venueName;
 }

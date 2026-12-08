@@ -6,7 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class PlayerService {
@@ -18,25 +20,52 @@ public class PlayerService {
         this.playerApiService = playerApiService;
     }
 
-    public List<Player> findByTeamId(int teamId) {
+    public List<Player> findByTeamIdAndSeason(int teamId, int season) {
         validateTeamId(teamId);
-        return playerRepository.findByTeamId(teamId);
+        validateSeason(season);
+        return playerRepository.findByTeamIdAndSeason(teamId, season);
     }
 
-    public List<Player> synchronizeTeam(int teamId) {
+    public List<Player> synchronizeTeam(int teamId, int season, int profileSeason) {
         validateTeamId(teamId);
-        List<Player> players = playerApiService.getCurrentTeamSquad(teamId);
-        if (players.isEmpty()) {
+        validateSeason(season);
+        validateSeason(profileSeason);
+
+        List<Player> currentSquad = playerApiService.getCurrentTeamSquad(teamId);
+        if (currentSquad.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "チームの選手情報が見つかりません");
         }
 
-        playerRepository.replaceTeamPlayers(teamId, players);
-        return playerRepository.findByTeamId(teamId);
+        Map<Long, Player> historicalProfiles = new HashMap<>();
+        for (Player profile : playerApiService.getTeamPlayersForSeason(teamId, profileSeason)) {
+            historicalProfiles.put(profile.getApiId(), profile);
+        }
+
+        for (Player player : currentSquad) {
+            Player profile = historicalProfiles.get(player.getApiId());
+            if (profile != null) {
+                player.setNationality(profile.getNationality());
+                player.setHeight(profile.getHeight());
+                player.setWeight(profile.getWeight());
+                if (player.getPhoto() == null) {
+                    player.setPhoto(profile.getPhoto());
+                }
+            }
+        }
+
+        playerRepository.replaceTeamPlayers(teamId, season, profileSeason, currentSquad);
+        return playerRepository.findByTeamIdAndSeason(teamId, season);
     }
 
     private void validateTeamId(int teamId) {
         if (teamId <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "teamは1以上で指定してください");
+        }
+    }
+
+    private void validateSeason(int season) {
+        if (season < 2000 || season > 9999) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "seasonは4桁の西暦で指定してください");
         }
     }
 }

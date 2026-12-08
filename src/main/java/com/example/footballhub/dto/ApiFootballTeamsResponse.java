@@ -12,5 +12,11 @@ public class ApiFootballTeamsResponse {
     @Data
     public static class Entry {
         private Team team;
+        private Venue venue;
+    }
+
+    @Data
+    public static class Venue {
+        private String name;
     }
 }
