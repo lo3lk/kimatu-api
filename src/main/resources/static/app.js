@@ -1,5 +1,5 @@
 const LEAGUE_ID = 39;
-const TEAM_LIST_SEASON = 2024;
+const TEAM_LIST_SEASON = 2026;
 const SQUAD_SEASON = 2026;
 const PROFILE_SEASON = 2024;
 
@@ -40,7 +40,8 @@ async function requestJson(url, options) {
 }
 
 function logoNode(team, className = "team-logo") {
-  const wrapper = element("span", className);
+  const compactLogo = [40, 47].includes(Number(team.id)) ? " compact-logo" : "";
+  const wrapper = element("span", `${className}${compactLogo}`);
   const image = document.createElement("img");
   image.src = team.logo || "";
   image.alt = "";
@@ -56,7 +57,7 @@ function logoNode(team, className = "team-logo") {
 function renderTeams() {
   teamCount.textContent = String(teams.length);
   if (!teams.length) {
-    teamList.replaceChildren(element("div", "state-panel", "2024/25シーズンのチームデータがありません。チーム同期APIで同期してください。"));
+    teamList.replaceChildren(element("div", "state-panel", `${TEAM_LIST_SEASON}/${String(TEAM_LIST_SEASON + 1).slice(-2)}シーズンのチームデータがありません。`));
     return;
   }
 
