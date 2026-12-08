@@ -17,6 +17,11 @@ public interface PlayerMapper {
             "WHERE team_id = #{teamId} AND season = #{season} ORDER BY name")
     List<Player> findByTeamIdAndSeason(@Param("teamId") long teamId, @Param("season") int season);
 
+    @Select("SELECT api_id, name, age, nationality, height, weight, shirt_number AS number, position, photo, " +
+            "team_id, team_name, team_logo, season, profile_season FROM players " +
+            "WHERE season = #{season} ORDER BY team_name, name")
+    List<Player> findAllBySeason(@Param("season") int season);
+
     @Delete("DELETE FROM players WHERE team_id = #{teamId} AND season = #{season}")
     int deleteByTeamIdAndSeason(@Param("teamId") long teamId, @Param("season") int season);
 

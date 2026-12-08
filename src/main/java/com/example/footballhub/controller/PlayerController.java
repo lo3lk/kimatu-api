@@ -25,9 +25,11 @@ public class PlayerController {
 
     @GetMapping
     public ResponseEntity<List<Player>> findPlayers(
-            @RequestParam int team,
+            @RequestParam(required = false) Integer team,
             @RequestParam(defaultValue = "2026") int season) {
-        List<Player> players = playerService.findByTeamIdAndSeason(team, season);
+        List<Player> players = team == null
+                ? playerService.findAllBySeason(season)
+                : playerService.findByTeamIdAndSeason(team, season);
         return ResponseEntity.ok(players);
     }
 

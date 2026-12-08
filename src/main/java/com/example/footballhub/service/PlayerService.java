@@ -26,6 +26,11 @@ public class PlayerService {
         return playerRepository.findByTeamIdAndSeason(teamId, season);
     }
 
+    public List<Player> findAllBySeason(int season) {
+        validateSeason(season);
+        return playerRepository.findAllBySeason(season);
+    }
+
     public List<Player> synchronizeTeam(int teamId, int season, int profileSeason) {
         validateTeamId(teamId);
         validateSeason(season);
