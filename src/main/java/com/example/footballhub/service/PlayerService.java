@@ -31,6 +31,14 @@ public class PlayerService {
         return playerRepository.findAllBySeason(season);
     }
 
+    public Player findByApiId(long apiId) {
+        Player player = playerRepository.findByApiId(apiId);
+        if (player == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "選手が見つかりません");
+        }
+        return player;
+    }
+
     public List<Player> findByFilters(int season, Integer teamId, String keyword,
                                       String position, String nationality) {
         validateSeason(season);
