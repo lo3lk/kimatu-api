@@ -14,6 +14,11 @@ public interface PlayerMapper {
 
     @Select("SELECT api_id, name, age, nationality, height, weight, shirt_number AS number, position, photo, " +
             "team_id, team_name, team_logo, season, profile_season FROM players " +
+            "WHERE api_id = #{apiId}")
+    Player findByApiId(@Param("apiId") long apiId);
+    
+    @Select("SELECT api_id, name, age, nationality, height, weight, shirt_number AS number, position, photo, " +
+            "team_id, team_name, team_logo, season, profile_season FROM players " +
             "WHERE team_id = #{teamId} AND season = #{season} ORDER BY name")
     List<Player> findByTeamIdAndSeason(@Param("teamId") long teamId, @Param("season") int season);
 

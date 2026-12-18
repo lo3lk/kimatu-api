@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
@@ -41,6 +42,11 @@ public class PlayerController {
             @RequestParam(defaultValue = "2024") int profileSeason) {
         List<Player> players = playerService.synchronizeTeam(team, season, profileSeason);
         return ResponseEntity.ok(players);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Player> findPlayer(@PathVariable long id) {
+        return ResponseEntity.ok(playerService.findByApiId(id));
     }
 
     @GetMapping("/external")

@@ -23,6 +23,10 @@ public class PlayerRepository {
         return playerMapper.findAllBySeason(season);
     }
 
+    public Player findByApiId(long apiId) {
+        return playerMapper.findByApiId(apiId);
+    }
+
     public List<Player> findByFilters(int season, Integer teamId, String keyword,
                                       String position, String nationality) {
         return playerMapper.findByFilters(season, teamId, keyword, position, nationality);
