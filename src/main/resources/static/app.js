@@ -22,6 +22,7 @@ const filterReset = document.querySelector("#filter-reset");
 const directoryCount = document.querySelector("#directory-count");
 const directoryGrid = document.querySelector("#directory-grid");
 const breadcrumbCurrent = document.querySelector("#breadcrumb-current");
+const playerDetail = document.querySelector("#player-detail");
 
 let teams = [];
 let selectedTeam = null;
@@ -230,6 +231,8 @@ function renderPlayers(players) {
 
     const cards = players.map((player) => {
         const card = element("article", "player-card");
+
+        attachPlayerLink(card, player);
         const photo = element("span", "player-photo");
 
         if (player.photo) {
@@ -369,6 +372,8 @@ function renderDirectoryPlayers(players) {
 
     const cards = players.map((player) => {
         const card = element("article", "directory-card");
+
+        attachPlayerLink(card, player);
         const photo = element("div", "directory-photo");
 
         if (player.photo) {
@@ -667,10 +672,312 @@ function showPlayersPage() {
     }
 }
 
+/* 選手詳細画面 */
+
+const POSITION_LABELS = {
+    Goalkeeper: "ゴールキーパー",
+    Defender: "ディフェンダー",
+    Midfielder: "ミッドフィールダー",
+    Attacker: "フォワード",
+};
+
+const RATING_ITEMS = [
+    {key: "shoot", label: "シュート"},
+    {key: "pass", label: "パス"},
+    {key: "dribble", label: "ドリブル"},
+    {key: "defense", label: "守備"},
+    {key: "physical", label: "フィジカル"},
+    {key: "speed", label: "スピード"},
+];
+
+let playerDetailRequestId = 0;
+
+/* 選手カードをクリックまたはEnterで詳細へ移動できるようにする */
+
+function attachPlayerLink(card, player) {
+    const open = () => {
+        window.location.hash = `player/${player.apiId}`;
+    };
+
+    card.classList.add("is-clickable");
+    card.tabIndex = 0;
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            open();
+        }
+    });
+}
+
+/* レーダーチャート（SVG）。値は1〜10 */
+
+function buildRadarSvg(values) {
+    const center = 160;
+    const maxRadius = 110;
+
+    const point = (index, ratio) => {
+        const angle = (Math.PI / 3) * index - Math.PI / 2;
+
+        return [
+            center + Math.cos(angle) * maxRadius * ratio,
+            center + Math.sin(angle) * maxRadius * ratio,
+        ];
+    };
+
+    const grid = [0.25, 0.5, 0.75, 1]
+        .map((ratio) => {
+            const points = RATING_ITEMS
+                .map((_, index) => point(index, ratio).join(","))
+                .join(" ");
+
+            return `<polygon class="radar-grid" points="${points}"></polygon>`;
+        })
+        .join("");
+
+    const axes = RATING_ITEMS
+        .map((_, index) => {
+            const [x, y] = point(index, 1);
+
+            return `<line class="radar-axis" x1="${center}" y1="${center}" x2="${x}" y2="${y}"></line>`;
+        })
+        .join("");
+
+    const shape = RATING_ITEMS
+        .map((item, index) => point(index, (values[item.key] || 0) / 10).join(","))
+        .join(" ");
+
+    const labels = RATING_ITEMS
+        .map((item, index) => {
+            const [x, y] = point(index, 1.22);
+
+            return `<text class="radar-label" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${item.label}</text>`;
+        })
+        .join("");
+
+    return `<svg viewBox="0 0 320 320" role="img" aria-label="能力のレーダーチャート">`
+        + `${grid}${axes}<polygon class="radar-shape" points="${shape}"></polygon>${labels}</svg>`;
+}
+
+/* 評価の1行（ラベル・スライダー・数値） */
+
+function buildRatingRow(item, values, onChange) {
+    const row = element("label", "rating-row");
+    const input = document.createElement("input");
+    const output = element("output", "rating-value", String(values[item.key]));
+
+    input.type = "range";
+    input.min = "1";
+    input.max = "10";
+    input.step = "1";
+    input.value = String(values[item.key]);
+    input.setAttribute("aria-label", item.label);
+
+    input.addEventListener("input", () => {
+        values[item.key] = Number(input.value);
+        output.textContent = input.value;
+        onChange();
+    });
+
+    row.append(element("span", "rating-label", item.label), input, output);
+
+    return row;
+}
+
+/* 選手の基本情報（写真・名前・所属・数値） */
+
+function appendFact(parent, label, value) {
+    const wrap = element("div", "player-fact");
+
+    wrap.append(
+        element("dt", "", label),
+        element("dd", "", value || "未登録")
+    );
+
+    parent.append(wrap);
+}
+
+function buildPlayerHero(player) {
+    const hero = element("header", "player-hero");
+    const photo = element("div", "player-hero-photo");
+
+    if (player.number != null) {
+        photo.append(element("span", "player-hero-number", String(player.number)));
+    }
+
+    if (player.photo) {
+        const image = document.createElement("img");
+
+        image.src = player.photo;
+        image.alt = player.name || "";
+        image.addEventListener("error", () => {
+            image.remove();
+            photo.append(element("span", "player-hero-initial", player.name?.charAt(0) || "?"));
+        }, {once: true});
+
+        photo.append(image);
+    } else {
+        photo.append(element("span", "player-hero-initial", player.name?.charAt(0) || "?"));
+    }
+
+    const info = element("div", "player-hero-info");
+
+    info.append(
+        element("p", "kicker", POSITION_LABELS[player.position] || player.position || "ポジション未登録"),
+        element("h2", "player-hero-name", player.name || "名前未設定")
+    );
+
+    const teamLink = element("a", "player-hero-team");
+
+    teamLink.href = `#team/${player.teamId}`;
+
+    if (player.teamLogo) {
+        const logo = document.createElement("img");
+
+        logo.src = player.teamLogo;
+        logo.alt = "";
+        logo.className = "player-hero-logo";
+        teamLink.append(logo);
+    }
+
+    teamLink.append(element("span", "", player.teamName || "所属未登録"));
+    info.append(teamLink);
+
+    const facts = element("dl", "player-facts");
+
+    appendFact(facts, "国籍", player.nationality);
+    appendFact(facts, "背番号", player.number == null ? null : `#${player.number}`);
+    appendFact(facts, "身長 / 体重", [player.height, player.weight].filter(Boolean).join(" / "));
+    appendFact(facts, "年齢", player.age == null ? null : `${player.age}歳`);
+    info.append(facts);
+
+    const favorite = element("button", "favorite-button", "お気に入り（準備中）");
+
+    favorite.type = "button";
+    favorite.disabled = true;
+    info.append(favorite);
+
+    hero.append(photo, info);
+
+    return hero;
+}
+
+/* 選手評価パネル（見た目のみ。保存は評価機能の実装後） */
+
+function buildRatingPanel() {
+    const values = Object.fromEntries(RATING_ITEMS.map((item) => [item.key, 5]));
+    const panel = element("section", "detail-panel rating-panel");
+    const body = element("div", "rating-body");
+    const sliders = element("div", "rating-sliders");
+    const radar = element("div", "radar-wrap");
+
+    const redraw = () => {
+        radar.innerHTML = buildRadarSvg(values);
+    };
+
+    RATING_ITEMS.forEach((item) => {
+        sliders.append(buildRatingRow(item, values, redraw));
+    });
+
+    redraw();
+    body.append(sliders, radar);
+
+    panel.append(
+        element("h3", "", "選手評価"),
+        element("p", "panel-note", "各項目を自分の視点で10段階で評価"),
+        body,
+        element("p", "panel-footnote", "評価の保存は、評価機能の実装後に対応します。")
+    );
+
+    return panel;
+}
+
+/* スカウティングメモパネル（見た目のみ） */
+
+function buildMemoPanel() {
+    const panel = element("section", "detail-panel memo-panel");
+    const textarea = document.createElement("textarea");
+    const save = element("button", "save-button", "メモと評価を保存（準備中）");
+
+    textarea.placeholder = "選手の強みや印象に残ったプレーを記録…";
+    textarea.disabled = true;
+
+    save.type = "button";
+    save.disabled = true;
+
+    panel.append(
+        element("h3", "", "スカウティングメモ"),
+        element("p", "panel-note", "どんなところが印象に残りましたか？"),
+        textarea,
+        save
+    );
+
+    return panel;
+}
+
+/* 選手詳細画面を開く */
+
+async function openPlayerDetail(playerId) {
+    const requestId = ++playerDetailRequestId;
+
+    teamList.hidden = true;
+    teamDetail.hidden = true;
+    playersPage.hidden = true;
+    listCaption.hidden = true;
+    pageIntro.hidden = true;
+    syncButton.hidden = true;
+    playerDetail.hidden = false;
+
+    setActiveNavigation("players");
+    setBreadcrumb("選手詳細");
+
+    playerDetail.replaceChildren(element("p", "panel-note", "選手情報を読み込んでいます…"));
+
+    try {
+        const player = await requestJson(`/api/players/${encodeURIComponent(playerId)}`);
+
+        if (requestId !== playerDetailRequestId) {
+            return;
+        }
+
+        renderPlayerDetail(player);
+    } catch (error) {
+        if (requestId !== playerDetailRequestId) {
+            return;
+        }
+
+        playerDetail.replaceChildren(
+            element("p", "panel-note", `選手を読み込めませんでした：${error.message}`)
+        );
+    }
+}
+
+function renderPlayerDetail(player) {
+    const back = element("a", "back-link", "← 選手一覧へ戻る");
+
+    back.href = "#players";
+    setBreadcrumb(player.name || "選手詳細");
+
+    playerDetail.replaceChildren(
+        back,
+        buildPlayerHero(player),
+        buildRatingPanel(),
+        buildMemoPanel()
+    );
+}
+
 /* URLによる画面切り替え */
 
 function renderRoute() {
+    const playerMatch = window.location.hash.match(/^#player\/(\d+)$/);
     const match = window.location.hash.match(/^#team\/(\d+)$/);
+
+    playerDetailRequestId++;
+    playerDetail.hidden = true;
+
+    if (playerMatch) {
+        openPlayerDetail(playerMatch[1]);
+        return;
+    }
 
     if (window.location.hash === "#players") {
         showPlayersPage();
