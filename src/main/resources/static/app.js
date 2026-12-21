@@ -46,8 +46,16 @@ function element(tag, className, text) {
     return node;
 }
 
-async function requestJson(url, options) {
-    const response = await fetch(url, options);
+async function requestJson(url, options = {}) {
+    // ログイン中なら、保存されているトークンを送る（閲覧は今まで通り誰でも可能）
+    const session = getSession();
+    const headers = new Headers(options.headers || {});
+
+    if (session) {
+        headers.set("Authorization", `Bearer ${session.token}`);
+    }
+
+    const response = await fetch(url, {...options, headers});
 
     if (!response.ok) {
         let message = "";
@@ -1101,6 +1109,291 @@ filterReset.addEventListener("click", () => {
 
 window.addEventListener("hashchange", renderRoute);
 
+/* ログイン・新規登録 */
+
+const AUTH_TOKEN_KEY = "football-hub.token";
+const AUTH_USERNAME_KEY = "football-hub.username";
+const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
+const MIN_PASSWORD_LENGTH = 8;
+
+const authArea = document.querySelector("#auth-area");
+const authModal = document.querySelector("#auth-modal");
+const authForm = document.querySelector("#auth-form");
+const authTitle = document.querySelector("#auth-title");
+const authUsername = document.querySelector("#auth-username");
+const authPassword = document.querySelector("#auth-password");
+const authPasswordHint = document.querySelector("#auth-password-hint");
+const authError = document.querySelector("#auth-error");
+const authSubmit = document.querySelector("#auth-submit");
+const authClose = document.querySelector("#auth-close");
+const authTabs = document.querySelectorAll("[data-mode]");
+const passwordToggle = document.querySelector("#password-toggle");
+const logoutModal = document.querySelector("#logout-modal");
+const logoutCancel = document.querySelector("#logout-cancel");
+const logoutConfirm = document.querySelector("#logout-confirm");
+
+let authMode = "login";
+let authBusy = false;
+
+/* 保存領域（使えない環境でも画面が止まらないようにする） */
+
+function readStorage(key) {
+    try {
+        return window.localStorage.getItem(key);
+    } catch (_) {
+        return null;
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        window.localStorage.setItem(key, value);
+    } catch (_) {
+        // 保存できない場合は、ページを閉じるとログインが消えるだけ
+    }
+}
+
+function removeStorage(key) {
+    try {
+        window.localStorage.removeItem(key);
+    } catch (_) {
+        // 何もしない
+    }
+}
+
+/* トークンの有効期限（exp）を確認する。読めない・期限切れなら true */
+
+function isTokenExpired(token) {
+    try {
+        const payload = token.split(".")[1];
+        const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+        const claims = JSON.parse(window.atob(base64));
+
+        return typeof claims.exp !== "number" || claims.exp * 1000 <= Date.now();
+    } catch (_) {
+        return true;
+    }
+}
+
+function saveSession(token, username) {
+    writeStorage(AUTH_TOKEN_KEY, token);
+    writeStorage(AUTH_USERNAME_KEY, username);
+}
+
+function clearSession() {
+    removeStorage(AUTH_TOKEN_KEY);
+    removeStorage(AUTH_USERNAME_KEY);
+}
+
+/* 有効なログイン情報があれば返す。期限切れのものは削除する */
+
+function getSession() {
+    const token = readStorage(AUTH_TOKEN_KEY);
+    const username = readStorage(AUTH_USERNAME_KEY);
+
+    if (!token || !username) {
+        return null;
+    }
+
+    if (isTokenExpired(token)) {
+        clearSession();
+        return null;
+    }
+
+    return {token, username};
+}
+
+/* ヘッダーの表示（未ログイン：ログインボタン／ログイン中：ユーザー名とログアウト） */
+
+function renderAuthArea() {
+    const session = getSession();
+
+    if (!session) {
+        const loginButton = element("button", "auth-button", "ログイン");
+
+        loginButton.type = "button";
+        loginButton.addEventListener("click", () => openAuthModal("login"));
+
+        authArea.replaceChildren(loginButton);
+        return;
+    }
+
+    const avatar = element(
+        "span",
+        "profile-avatar",
+        session.username.charAt(0).toUpperCase()
+    );
+    const name = element("span", "auth-user", session.username);
+    const logout = element("button", "auth-logout", "ログアウト");
+
+    logout.type = "button";
+    logout.addEventListener("click", openLogoutModal);
+
+    authArea.replaceChildren(avatar, name, logout);
+}
+
+/* ログアウトの確認 */
+
+function openLogoutModal() {
+    logoutModal.hidden = false;
+    logoutCancel.focus();
+}
+
+function closeLogoutModal() {
+    logoutModal.hidden = true;
+}
+
+function handleLogout() {
+    clearSession();
+    renderAuthArea();
+    closeLogoutModal();
+}
+
+/* ログインのモーダル */
+
+function setAuthMode(mode) {
+    authMode = mode;
+
+    const isRegister = mode === "register";
+
+    authTitle.textContent = isRegister ? "新規登録" : "ログイン";
+    authSubmit.textContent = isRegister ? "登録してはじめる" : "ログイン";
+    authPassword.autocomplete = isRegister ? "new-password" : "current-password";
+    authPasswordHint.hidden = !isRegister;
+
+    authTabs.forEach((tab) => {
+        tab.setAttribute("aria-selected", String(tab.dataset.mode === mode));
+    });
+}
+
+function showAuthError(message) {
+    authError.textContent = message;
+    authError.hidden = !message;
+}
+
+/* パスワードの表示・非表示は、開くたびに「隠す」状態に戻す */
+
+function setPasswordVisible(visible) {
+    authPassword.type = visible ? "text" : "password";
+    passwordToggle.setAttribute("aria-label", visible ? "パスワードを隠す" : "パスワードを表示");
+    passwordToggle.setAttribute("aria-pressed", String(visible));
+}
+
+function openAuthModal(mode) {
+    setAuthMode(mode);
+    authForm.reset();
+    setPasswordVisible(false);
+    showAuthError("");
+    authModal.hidden = false;
+    authUsername.focus();
+}
+
+function closeAuthModal() {
+    authModal.hidden = true;
+    setPasswordVisible(false);
+}
+
+passwordToggle.addEventListener("click", () => {
+    setPasswordVisible(authPassword.type === "password");
+    authPassword.focus();
+});
+
+/* 送信前の入力チェック（サーバー側と同じ条件） */
+
+function validateAuthInput(username, password) {
+    if (!USERNAME_PATTERN.test(username)) {
+        return "ユーザー名は3〜20文字の英数字と _ で入力してください";
+    }
+
+    if (!password) {
+        return "パスワードを入力してください";
+    }
+
+    if (authMode === "register" && password.length < MIN_PASSWORD_LENGTH) {
+        return "パスワードは8文字以上で入力してください";
+    }
+
+    return "";
+}
+
+authTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+        setAuthMode(tab.dataset.mode);
+        showAuthError("");
+    });
+});
+
+authClose.addEventListener("click", closeAuthModal);
+
+authModal.addEventListener("click", (event) => {
+    if (event.target === authModal) {
+        closeAuthModal();
+    }
+});
+
+logoutCancel.addEventListener("click", closeLogoutModal);
+logoutConfirm.addEventListener("click", handleLogout);
+
+logoutModal.addEventListener("click", (event) => {
+    if (event.target === logoutModal) {
+        closeLogoutModal();
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") {
+        return;
+    }
+
+    if (!logoutModal.hidden) {
+        closeLogoutModal();
+    } else if (!authModal.hidden) {
+        closeAuthModal();
+    }
+});
+
+authForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (authBusy) {
+        return;
+    }
+
+    const username = authUsername.value.trim();
+    const password = authPassword.value;
+    const message = validateAuthInput(username, password);
+
+    if (message) {
+        showAuthError(message);
+        return;
+    }
+
+    authBusy = true;
+    authSubmit.disabled = true;
+    authSubmit.textContent = "送信しています…";
+    showAuthError("");
+
+    try {
+        const path = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+        const result = await requestJson(path, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({username, password}),
+        });
+
+        saveSession(result.token, result.username);
+        closeAuthModal();
+        renderAuthArea();
+    } catch (error) {
+        showAuthError(error.message);
+    } finally {
+        authBusy = false;
+        authSubmit.disabled = false;
+        setAuthMode(authMode);
+    }
+});
+
 /* 初期化 */
 
+renderAuthArea();
 loadTeams();

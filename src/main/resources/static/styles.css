@@ -1,3 +1,4 @@
+
 :root {
     color-scheme: dark;
     --page: #0b1220;
@@ -1590,4 +1591,323 @@ button:disabled {
         transition: none;
         transform: none;
     }
+}
+
+/* ログイン・新規登録 */
+
+.auth-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.auth-button,
+.auth-logout {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.auth-button {
+    border: 0;
+    background: var(--accent);
+    color: #06101c;
+    font-weight: 700;
+}
+
+.auth-logout {
+    border: 1px solid #26364b;
+    background: transparent;
+    color: #9bb4d6;
+}
+
+.auth-logout:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.auth-user {
+    max-width: 140px;
+    overflow: hidden;
+    color: #dce7f7;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.auth-modal {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(5, 10, 18, 0.72);
+}
+
+.auth-dialog {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    padding: 30px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.auth-dialog h2 {
+    margin: 20px 0 20px;
+    font-size: 22px;
+}
+
+.auth-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.auth-close:hover {
+    background: #1b2a3d;
+    color: var(--text);
+}
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--line);
+}
+
+.auth-tabs button {
+    height: 44px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--dim);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.auth-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--accent);
+    color: var(--accent);
+}
+
+.auth-form {
+    display: grid;
+    gap: 14px;
+}
+
+.auth-form label {
+    display: grid;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.auth-form input {
+    height: 46px;
+    padding: 0 13px;
+    border: 1px solid #26364b;
+    border-radius: 8px;
+    background: #0c1522;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.auth-form input:focus {
+    border-color: var(--accent);
+}
+
+.auth-hint {
+    margin: -6px 0 0;
+    color: var(--dim);
+    font-size: 11px;
+}
+
+.auth-error {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #553440;
+    border-radius: 8px;
+    background: #2a1820;
+    color: var(--danger);
+    font-size: 12px;
+}
+
+.auth-submit {
+    height: 48px;
+    margin-top: 6px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #06101c;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.auth-submit:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+@media (max-width: 600px) {
+    .auth-user {
+        display: none;
+    }
+
+    .auth-button,
+    .auth-logout {
+        height: 30px;
+        padding: 0 10px;
+        font-size: 11px;
+    }
+
+    .auth-dialog {
+        padding: 22px;
+    }
+}
+
+/* パスワードの表示切り替え */
+
+.password-field {
+    position: relative;
+    display: block;
+}
+
+.password-field input {
+    width: 100%;
+    padding-right: 74px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    height: 30px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 6px;
+    background: #1b2a3d;
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    color: var(--text);
+}
+
+/* ログアウトの確認 */
+
+.logout-dialog {
+    max-width: 380px;
+}
+
+.logout-description {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.logout-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.logout-actions button {
+    height: 44px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.logout-cancel {
+    border: 1px solid #26364b;
+    background: transparent;
+    color: #c8d6e9;
+}
+
+.logout-cancel:hover {
+    border-color: var(--muted);
+}
+
+.logout-confirm {
+    border: 0;
+    background: #3a1f28;
+    color: #ffb3b3;
+    font-weight: 700;
+}
+
+.logout-confirm:hover {
+    background: #4a2633;
+}
+
+/* パスワード表示切り替え（目のアイコン） */
+
+.password-field input {
+    padding-right: 48px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    background: #1b2a3d;
+    color: var(--text);
+}
+
+.password-toggle svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.password-toggle .icon-eye-off {
+    display: none;
+}
+
+.password-toggle[aria-pressed="true"] .icon-eye {
+    display: none;
+}
+
+.password-toggle[aria-pressed="true"] .icon-eye-off {
+    display: block;
 }
