@@ -11,8 +11,8 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
           rel="stylesheet">
 
-    <link rel="stylesheet" href="/styles.css?v=player-detail-1">
-    <script src="/app.js?v=player-detail-1" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=auth-ui-3">
+    <script src="/app.js?v=auth-ui-3" defer></script>
 </head>
 
 <body>
@@ -73,7 +73,7 @@
             <strong>2026 / 27</strong>
           </span>
 
-                <span class="profile-avatar">FH</span>
+                <div class="auth-area" id="auth-area"></div>
             </div>
         </header>
 
@@ -234,6 +234,68 @@
                     </div>
                 </div>
             </section>
+
+            <!-- ログイン・新規登録 -->
+            <div class="auth-modal" id="auth-modal" hidden>
+                <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+                    <button class="auth-close" id="auth-close" type="button" aria-label="閉じる">×</button>
+
+                    <div class="auth-tabs" role="tablist">
+                        <button type="button" role="tab" data-mode="login" aria-selected="true">ログイン</button>
+                        <button type="button" role="tab" data-mode="register" aria-selected="false">新規登録</button>
+                    </div>
+
+                    <h2 id="auth-title">ログイン</h2>
+
+                    <form class="auth-form" id="auth-form" novalidate>
+                        <label>
+                            ユーザー名
+                            <input id="auth-username" name="username" type="text"
+                                   autocomplete="username" maxlength="20" required>
+                        </label>
+                        <p class="auth-hint">3〜20文字の英数字と _ が使えます</p>
+
+                        <label>
+                            パスワード
+                            <span class="password-field">
+                                <input id="auth-password" name="password" type="password"
+                                       autocomplete="current-password" required>
+                                <button class="password-toggle" id="password-toggle" type="button"
+                                        aria-label="パスワードを表示" aria-pressed="false">
+                                    <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.6 18.6 0 0 1 4.22-5.19M9.9 4.24A10.9 10.9 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/>
+                                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                    </svg>
+                                </button>
+                            </span>
+                        </label>
+                        <p class="auth-hint" id="auth-password-hint" hidden>8文字以上で入力してください</p>
+
+                        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+
+                        <button class="auth-submit" id="auth-submit" type="submit">ログイン</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ログアウトの確認 -->
+            <div class="auth-modal" id="logout-modal" hidden>
+                <div class="auth-dialog logout-dialog" role="alertdialog" aria-modal="true"
+                     aria-labelledby="logout-title" aria-describedby="logout-description">
+                    <h2 id="logout-title">ログアウトしますか？</h2>
+                    <p class="logout-description" id="logout-description">
+                        ログアウトすると、このブラウザに保存されたログイン情報が消えます。
+                    </p>
+                    <div class="logout-actions">
+                        <button class="logout-cancel" id="logout-cancel" type="button">キャンセル</button>
+                        <button class="logout-confirm" id="logout-confirm" type="button">ログアウト</button>
+                    </div>
+                </div>
+            </div>
 
             <footer>
                 <span>FOOTBALL HUB</span>
